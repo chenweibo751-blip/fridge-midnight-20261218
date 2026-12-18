@@ -37,11 +37,17 @@ def validate(entry: str) -> str:
         raise ValueError(
             f"entry is {len(text)} characters, limit is {MAX_CHARS}"
         )
-    if "\n" in text:
+    if "\n" in text or "\r" in text or "\t" in text:
         raise ValueError("entry must be one line")
+    if "  " in text:
+        raise ValueError("entry must not contain double spaces")
+    if text != text.strip() or text[0].islower():
+        raise ValueError("entry must start capitalised, without padding")
     if not text.endswith(".") or text.count(".") != 1:
         raise ValueError("entry must be exactly one sentence")
-    if any(ord(char) < 32 for char in text):
+    if any(char in text for char in "!?;"):
+        raise ValueError("entry must be one plain sentence")
+    if any(ord(char) < 32 or ord(char) == 127 for char in text):
         raise ValueError("entry contains control characters")
     for required in ("midnight", "one sip of water",
                      "three cold dumplings", "DO NOT TOUCH",
@@ -68,7 +74,14 @@ def output_dir() -> Path:
 
 
 def main() -> None:
-    """Validate the text, write it out, and print it."""
+    """Validate the entry, write it to entry.txt, and print it.
+
+    Validation runs before any file is touched and again on the
+    exact string about to be written, so the file on disk and the
+    line printed to stdout are always the same checked sentence.
+    The entry text itself is fixed above; only the checks and the
+    output handling around it may change.
+    """
     text = validate(ENTRY)
     destination = output_dir()
     destination.mkdir(parents=True, exist_ok=True)
